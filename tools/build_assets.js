@@ -31,6 +31,28 @@ save(A.warung,'warung');M.houses.warung={w:A.warung.w,h:A.warung.h,doorTile:2,gl
 // ---- karakter (lembar 3 kolom x 4 baris)
 const pl=CH.players();for(const n of Object.keys(pl)){const s=new P.Buf(18*3,24*4);for(let d=0;d<4;d++)for(let f=0;f<3;f++)s.sprite(pl[n][d][f],f*18,d*24);save(s,'chars_'+n);}
 M.char={w:18,h:24};
+// ---- barang temuan (forage) 16x16
+{const R=hr(4,6,.65,[.3,.62],20),CR=PAL.cream;
+ const j=new P.Buf(16,16);j.rect(7,9,10,14,CR[2]);j.rect(7,9,8,14,CR[3]);j.rect(9,9,10,14,CR[1]);P.solid(j,[P.ell(8.5,8,5.2,3.6)],R,{});[[6,7],[9,6],[11,8],[8,9]].forEach(([x,y])=>j.rect(x,y,x+2,y+1,CR[3]));save(P.selout(j,PAL.wood[0],PAL.wood[0]),'f_jamur');
+ const f=new P.Buf(16,16);f.rect(8,8,9,15,PAL.leaf[2]);f.line(8,12,5,10,PAL.leaf[3],1);f.line(9,13,12,11,PAL.leaf[3],1);[[8,4],[5,6],[11,6],[6,9],[10,9]].forEach(([x,y])=>f.blob(x,y,2.2,PAL.coral[2],1));f.blob(8,7,1.6,PAL.yellow[2],1);save(f,'f_bunga');
+ const k=new P.Buf(16,16),SH=hr(4,20,.45,[.55,.92],20);P.solid(k,[P.ell(8,10,5.4,4.2)],SH,{});for(let i=-3;i<=3;i++)k.line(8,13,8+i*1.6,7,PAL.coral[1],1);k.rect(6,13,11,15,SH[1]);save(P.selout(k,PAL.coral[0],PAL.wood[0]),'f_kerang');}
+// ---- sprite ikan (32x16)
+const FISHCOL={teri:[200,.4],bandeng:[190,.3],tongkol:[215,.5],kakap:[5,.65],kerapu:[25,.6],tuna:[210,.55],marlin:[225,.65],pari:[275,.5],mujair:[85,.45],lele:[30,.25],gabus:[48,.7],koi:[12,.8]};
+M.fish=Object.keys(FISHCOL).concat(['sepatu']);
+for(const [id,[h,sa]] of Object.entries(FISHCOL)){
+  const f=new P.Buf(32,16),rp=P.hueRamp(5,{hue:h,sat:sa,light:[.2,.82],shift:25}),belly=P.hueRamp(3,{hue:h,sat:sa*.4,light:[.7,.95],shift:10});
+  if(id==='pari'){P.solid(f,[P.ell(15,8,13,5.5)],rp,{});f.line(27,8,31,8,rp[1],1);f.pset(11,7,[20,20,30]);f.pset(19,7,[20,20,30]);}
+  else{const L=id==='marlin'?13:id==='tuna'||id==='tongkol'?11.5:10.5,H2=id==='lele'||id==='marlin'?4:5.4;
+   P.solid(f,[P.ell(14,8,L,H2)],rp,{});P.solid(f,[P.ell(14,10.5,L-2,2)],belly,{});
+   f.poly([[24,8],[31,2],[31,14]],rp[2]);f.poly([[8,3],[16,0],[20,4]],rp[1]);if(id==='marlin')f.line(0,8,5,8,rp[3],1);
+   f.pset(7,7,[255,255,255]);f.pset(7,7,[255,255,255]);f.pset(6,7,[15,15,25]);
+   if(id==='kakap'||id==='koi'||id==='gabus'){for(let i=0;i<4;i++)f.rect(11+i*3,5,12+i*3,7,id==='koi'?[255,245,230]:rp[4]);}
+   if(id==='tuna'||id==='tongkol'){for(let i=0;i<6;i++)f.rect(10+i*2,4,11+i*2,5,rp[0]);}}
+  save(P.selout(f,P.col([30,30,45]),P.col([20,20,30])),'fish_'+id);
+}
+{const f=new P.Buf(32,16);P.solid(f,[P.cap(10,7,16,7,3.4)],PAL.wood,{});P.solid(f,[P.cap(16,7,23,12,3.4)],PAL.wood,{});f.rect(8,10,24,13,PAL.wood[0]);for(let i=0;i<3;i++)f.rect(12+i*3,7,13+i*3,8,PAL.cream[3]);save(P.selout(f,P.col([30,30,45]),P.col([20,20,30])),'fish_sepatu');}
+// ---- potret NPC
+{M.npcs=Object.keys(CH.defs).filter(n=>n!=='player');}
 // ---- perahu
 {const b=new P.Buf(40,40);CS.boat(b,20,34,26,0);save(b,'boat');M.boat={ox:12,oy:28};}
 // ---- cutscene (strip frame horizontal)

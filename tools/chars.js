@@ -33,10 +33,24 @@ function frame(o,dir,fr){ // dir 0 bawah,1 atas,2 kiri,3 kanan
 const defs={
  player:{shirtHue:176,pantsHue:224,hairHue:20},
  joko:{shirtHue:215,pantsHue:35,hairHue:0,hairL:.5,hairL2:.88,hat:true,beard:true,skinHue:22},
- sari:{shirtHue:345,pantsHue:28,hairHue:15,bun:true,skirt:true,skirtHue:28}
+ sari:{shirtHue:345,pantsHue:28,hairHue:15,bun:true,skirt:true,skirtHue:28,f:true},
+ rina:{shirtHue:275,pantsHue:225,hairHue:8,bun:true,skirt:true,skirtHue:255,f:true},
+ dani:{shirtHue:32,pantsHue:212,hairHue:22,beard:false,skinHue:22},
+ lila:{shirtHue:52,pantsHue:150,hairHue:345,hairL:.18,hairL2:.45,f:true},
+ rafi:{shirtHue:130,pantsHue:205,hairHue:28,skinHue:26},
+ wira:{shirtHue:100,pantsHue:30,hairHue:0,hairL:.55,hairL2:.9,beard:true,hat:true,skinHue:22},
+ budi:{shirtHue:200,pantsHue:30,hairHue:15,skinHue:22},
+ ayu:{shirtHue:170,pantsHue:220,hairHue:10,f:true,skinHue:26},
+ tono:{shirtHue:90,pantsHue:35,hairHue:20,hat:true,skinHue:22},
+ nina:{shirtHue:0,pantsHue:230,hairHue:12,f:true,skinHue:26},
+ hasan:{shirtHue:150,pantsHue:40,hairHue:0,hairL:.4,hairL2:.8,peci:true,beard:true,skinHue:24},
+ mira:{shirtHue:300,pantsHue:210,hairHue:28,hairL:.2,hairL2:.5,f:true,skinHue:26},
+ gani:{shirtHue:20,pantsHue:210,hairHue:5,skinHue:20},
+ yuli:{shirtHue:28,pantsHue:350,hairHue:10,bun:true,skirt:true,skirtHue:350,f:true},
+ pakrt:{shirtHue:120,pantsHue:30,hairHue:0,hairL:.5,hairL2:.85,glasses:true,skinHue:24}
 };
 const set=n=>[0,1,2,3].map(d=>[0,1,2].map(f=>frame(defs[n],d,f)));
-module.exports={frame,defs,set,players:()=>({player:set('player'),joko:set('joko'),sari:set('sari')})};
+module.exports={frame,defs,set,players:()=>Object.fromEntries(Object.keys(defs).map(n=>[n,set(n)]))};
 if(require.main===module){
   const items=[];for(const n of ['player','joko','sari']){const s=set(n);for(let d=0;d<4;d++)for(let f=0;f<3;f++)items.push({buf:s[d][f],label:f===0?n.slice(0,3).toUpperCase()+d:'',scale:4});}
   P.save(P.sheet(items,{cols:12,gap:4}),'/mnt/user-data/outputs/preview/karakter.png');console.log(set('player')[0][0].w,set('player')[0][0].h);
