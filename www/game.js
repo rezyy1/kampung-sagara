@@ -17,174 +17,73 @@ function R(g, col, x, y, w, h) { g.fillStyle = col; g.fillRect(x, y, w || 1, h |
 function disc(g, cx, cy, r, col) { g.fillStyle = col; for (let y = -r; y <= r; y++) { const w = Math.floor(Math.sqrt(r * r - y * y) + 0.5); g.fillRect(cx - w, cy + y, w * 2 + 1, 1); } }
 const money = n => 'Rp ' + String(Math.round(n * 1000)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 
-/* ================= SPRITES ================= */
-const spr = {};
-const F35 = { W: ['10001', '10001', '10101', '11011', '10001'], A: ['010', '101', '111', '101', '101'], R: ['110', '101', '110', '101', '101'], U: ['101', '101', '101', '101', '111'], N: ['101', '111', '111', '111', '101'], G: ['011', '100', '101', '101', '011'] };
-function t35(g, s, x, y, col) { g.fillStyle = col; for (const ch of s) { const gl = F35[ch]; if (!gl) continue; gl.forEach((row, j) => { for (let i = 0; i < row.length; i++) if (row[i] === '1') g.fillRect(x + i, y + j, 1, 1); }); x += gl[0].length + 1; } }
-
-function leaf(g, cx, cy, ang, len) {
-  for (let t = 0; t <= len; t++) {
-    const x = Math.round(cx + Math.cos(ang) * t), y = Math.round(cy + Math.sin(ang) * t + t * t * 0.035);
-    R(g, t % 3 === 0 ? '#2e8b3a' : '#4cc04e', x, y, 2, t < len * 0.7 ? 2 : 1);
-    if (t % 2 === 0) R(g, '#72dd68', x, y - 1, 1, 1);
-  }
+/* ================= ASSETS (pixel art dibuat dengan Codixel) ================= */
+const SM = window.SPR_MANIFEST;
+const spr = {}, imgs = {};
+function slice(img, sx, sy, w, h) { const [c, g] = mk(w, h); g.drawImage(img, sx, sy, w, h, 0, 0, w, h); return c; }
+function loadAssets(cb) {
+  const names = [];
+  for (let i = 0; i < 4; i++) names.push('grass' + i, 'water' + i);
+  for (let i = 0; i < 3; i++) names.push('sand' + i, 'plant' + i, 'tree' + i);
+  for (let i = 0; i < 2; i++) names.push('palm' + i);
+  names.push('path', 'dock', 'soil', 'soilWet', 'plotEmpty', 'fenceH', 'fenceV', 'boat', 'warung', 'chars_player', 'chars_joko', 'chars_sari', 'scene1', 'scene2', 'scene3', 'scene4');
+  Object.keys(SM.houses).forEach(k => { if (k !== 'warung') names.push('house_' + k); });
+  let left = names.length;
+  names.forEach(n => { const im = new Image(); const done = () => { if (--left === 0) cb(); }; im.onload = done; im.onerror = done; im.src = 'assets/sprites/' + n + '.png'; imgs[n] = im; });
 }
-function mkTree(seed) {
-  const r = rng(seed), [c, g] = mk(24, 30);
-  R(g, 'rgba(0,0,0,.18)', 4, 27, 16, 3);
-  R(g, '#6a3f1e', 10, 20, 5, 9); R(g, '#8b5a2b', 10, 20, 3, 9); R(g, '#4b2c14', 9, 28, 7, 1);
-  const b = [[12, 10, 9], [7, 13, 6], [17, 13, 6], [12, 6, 6]];
-  b.forEach(o => disc(g, o[0], o[1], o[2] + 1, '#25602b'));
-  b.forEach(o => disc(g, o[0], o[1], o[2], '#357f35'));
-  b.forEach(o => disc(g, o[0] - 1, o[1] - 1, Math.max(2, o[2] - 3), '#4a9e44'));
-  for (let i = 0; i < 16; i++) R(g, '#7bd25a', Math.round(12 + r() * 10 - 5), Math.round(8 + r() * 8 - 4), 2, 1);
-  return c;
-}
-function mkPalm(seed) {
-  const [c, g] = mk(24, 38);
-  R(g, 'rgba(0,0,0,.18)', 6, 35, 14, 3);
-  for (let i = 0; i < 26; i++) { const y = 36 - i, x = 10 + Math.round(Math.sin(i * 0.18) * 2.5 + i * 0.08); R(g, i % 4 === 0 ? '#7a5128' : '#a8743c', x, y, 3, 1); R(g, '#5d3b1c', x + 3, y, 1, 1); }
-  [-3.0, -2.5, -2.0, -1.2, -0.6, -0.1, 0.35].forEach(a => leaf(g, 11, 11, a, 10));
-  disc(g, 11, 13, 1, '#6b4a2a'); disc(g, 13, 13, 1, '#6b4a2a');
-  return c;
-}
-function mkFence(vert) {
-  const [c, g] = mk(T, T);
-  if (!vert) { R(g, '#8b5a2b', 0, 7, T, 2); R(g, '#8b5a2b', 0, 11, T, 2); R(g, '#b88444', 0, 7, T, 1); R(g, '#b88444', 0, 11, T, 1); R(g, '#6b4425', 6, 4, 4, 11); R(g, '#b88444', 6, 4, 2, 11); }
-  else { R(g, '#8b5a2b', 6, 0, 2, T); R(g, '#b88444', 6, 0, 1, T); R(g, '#8b5a2b', 9, 0, 1, T); R(g, '#6b4425', 4, 2, 8, 3); R(g, '#6b4425', 4, 10, 8, 3); R(g, '#b88444', 4, 2, 8, 1); R(g, '#b88444', 4, 10, 8, 1); }
-  return c;
-}
-function mkChar(p) {
-  const out = [];
-  for (let dir = 0; dir < 4; dir++) {
-    out[dir] = [];
-    for (let fr = 0; fr < 3; fr++) {
-      const [c, g] = mk(16, 18); g.translate(0, 2);
-      R(g, 'rgba(0,0,0,.25)', 3, 14, 10, 2);
-      const l1 = fr === 1 ? -1 : 0, l2 = fr === 2 ? -1 : 0;
-      R(g, p.pants, 5, 11, 2, 3 + l1); R(g, p.pants, 9, 11, 2, 3 + l2);
-      R(g, p.shoe, 5, 14 + l1, 2, 1); R(g, p.shoe, 9, 14 + l2, 2, 1);
-      if (p.skirt) R(g, p.skirt, 4, 10, 8, 4);
-      R(g, p.shirt, 4, 6, 8, 5);
-      const a1 = fr === 1 ? 1 : 0, a2 = fr === 2 ? 1 : 0;
-      R(g, p.skin, 3, 7 + a2, 1, 3); R(g, p.skin, 12, 7 + a1, 1, 3);
-      R(g, p.skin, 5, 1, 6, 6);
-      if (dir === 1) { R(g, p.hair, 5, 0, 6, 6); R(g, p.hair, 4, 1, 1, 4); R(g, p.hair, 11, 1, 1, 4); }
-      else {
-        R(g, p.hair, 5, 0, 6, 2); R(g, p.hair, 4, 1, 1, 3); R(g, p.hair, 11, 1, 1, 3);
-        if (dir === 0) { R(g, '#222', 6, 4); R(g, '#222', 9, 4); R(g, '#c9777a', 7, 5, 2, 1); }
-        if (dir === 2) { R(g, '#222', 5, 4); R(g, p.hair, 9, 1, 3, 4); }
-        if (dir === 3) { R(g, '#222', 10, 4); R(g, p.hair, 4, 1, 3, 4); }
-        if (p.beard) R(g, '#ececec', 6, 6, 4, 1);
-      }
-      if (p.bun) R(g, p.hair, 7, -1, 2, 1);
-      if (p.hat) { R(g, p.hat, 2, 0, 12, 1); R(g, p.hat, 5, -1, 6, 1); R(g, p.hat, 6, -2, 4, 1); }
-      out[dir][fr] = c;
-    }
-  }
-  return out;
-}
-function mkHouse() {
-  const [c, g] = mk(96, 80);
-  R(g, '#b98350', 6, 34, 84, 46);
-  for (let y = 36; y < 80; y += 4) R(g, '#a2703f', 6, y, 84, 1);
-  R(g, '#9a9a9a', 5, 74, 86, 6); for (let x = 5; x < 91; x += 8) R(g, '#7e7e7e', x, 74, 1, 6); R(g, '#7e7e7e', 5, 77, 86, 1);
-  for (let r = 0; r < 36; r++) {
-    const inset = Math.round(22 * (35 - r) / 35), band = Math.floor(r / 6);
-    R(g, '#c8482f', inset, r, 96 - inset * 2, 1);
-    if (r % 6 === 5) R(g, '#8e2c1d', inset, r, 96 - inset * 2, 1);
-    for (let x = inset; x < 96 - inset; x++) if ((x + (band % 2) * 4) % 8 === 0 && r % 6 !== 5) R(g, '#a83a26', x, r, 1, 1);
-  }
-  R(g, '#ee6f4e', 22, 0, 52, 1); R(g, 'rgba(0,0,0,.28)', 6, 36, 84, 3);
-  R(g, '#5e371b', 34, 58, 12, 22); R(g, '#7a4a26', 35, 59, 10, 9); R(g, '#7a4a26', 35, 69, 10, 10); R(g, '#ffd23f', 43, 70, 1, 2); R(g, '#bdbdbd', 32, 78, 16, 2);
-  [12, 66].forEach(x => {
-    R(g, '#6b4425', x, 46, 16, 14); R(g, '#9bdcff', x + 2, 48, 12, 10); R(g, '#6b4425', x + 7, 48, 2, 10); R(g, '#6b4425', x + 2, 52, 12, 1); R(g, '#e2f6ff', x + 3, 49, 3, 2);
-    R(g, '#7a4b26', x, 60, 16, 3); for (let i = 0; i < 5; i++) R(g, i % 2 ? '#ff7aa8' : '#ffd23f', x + 1 + i * 3, 59, 2, 1);
-  });
-  return c;
-}
-function mkWarung() {
-  const [c, g] = mk(96, 64);
-  R(g, '#d6a566', 4, 12, 88, 52); for (let y = 14; y < 64; y += 4) R(g, '#c39350', 4, y, 88, 1);
-  R(g, '#3a2417', 32, 46, 16, 18); R(g, '#5a3a1e', 34, 50, 12, 1); R(g, '#5a3a1e', 34, 56, 12, 1);
-  [[4, 28], [48, 44]].forEach(a => { R(g, '#8a5a2b', a[0], 46, a[1], 18); R(g, '#b57c3e', a[0], 44, a[1], 3); });
-  R(g, '#e24b4b', 8, 38, 6, 6); R(g, '#ff7a6a', 9, 38, 2, 2); R(g, '#ffd23f', 18, 38, 8, 6); R(g, '#5fb046', 18, 37, 8, 1); R(g, '#7fb7e6', 56, 39, 12, 5); R(g, '#e8f4ff', 57, 40, 4, 1); R(g, '#ff9f45', 74, 38, 8, 6);
-  for (let i = 0; i < 12; i++) { const x = i * 8; R(g, i % 2 ? '#f6efe0' : '#d9463b', x, 12, 8, 14); R(g, i % 2 ? '#f6efe0' : '#d9463b', x + 2, 26, 4, 1); }
-  R(g, 'rgba(0,0,0,.2)', 0, 26, 96, 2);
-  R(g, '#6b4425', 2, 26, 2, 20); R(g, '#6b4425', 92, 26, 2, 20);
-  R(g, '#6b4425', 26, 0, 44, 12); R(g, '#f0d9a0', 27, 1, 42, 10); t35(g, 'WARUNG', 35, 3, '#7a3b1c');
-  return c;
-}
-function buildSprites() {
-  const r = rng(7);
-  spr.grass = [];
-  for (let v = 0; v < 4; v++) {
-    const [c, g] = mk(T, T); R(g, '#5fb046', 0, 0, T, T);
-    for (let i = 0; i < 14; i++) R(g, r() < .5 ? '#4f9d3a' : '#74c457', (r() * T) | 0, (r() * T) | 0, 1, 1);
-    for (let i = 0; i < 3; i++) { const x = (r() * 14) | 0, y = (r() * 14) | 0; R(g, '#4f9d3a', x, y, 1, 2); R(g, '#7ccf5c', x + 1, y, 1, 1); }
-    if (v >= 2) { const fc = v === 2 ? ['#ff7aa8', '#ffd6e5'] : ['#ffe36b', '#ffffff']; for (let k = 0; k < 3; k++) { const x = 2 + ((r() * 11) | 0), y = 2 + ((r() * 10) | 0); R(g, fc[0], x, y); R(g, fc[0], x + 1, y + 1); R(g, fc[1], x + 1, y); R(g, '#3f8a33', x, y + 2); } }
-    spr.grass.push(c);
-  }
-  spr.sand = [];
-  for (let v = 0; v < 3; v++) { const [c, g] = mk(T, T); R(g, '#efd9a0', 0, 0, T, T); for (let i = 0; i < 10; i++) R(g, r() < .5 ? '#dcc084' : '#f8e8bb', (r() * T) | 0, (r() * T) | 0, 1, 1); if (v === 2) { R(g, '#f4b9a8', 5, 9, 2, 1); R(g, '#fff0e6', 6, 9, 1, 1); } spr.sand.push(c); }
-  spr.water = [0, 1].map(f => { const [c, g] = mk(T, T); R(g, '#2f93dc', 0, 0, T, T); for (let k = 0; k < 4; k++) { const y = k * 4 + 1, x0 = (k * 5 + f * 6) % 12; R(g, '#69bdf3', x0, y, 4, 1); R(g, '#c9ecff', x0 + 1, y, 2, 1); R(g, '#2480c6', x0 + 2, y + 2, 3, 1); } return c; });
-  { const [c, g] = mk(T, T); R(g, '#cfa56e', 0, 0, T, T); for (let i = 0; i < 14; i++) R(g, r() < .5 ? '#bd8f58' : '#dfbb86', (r() * T) | 0, (r() * T) | 0, 1, 1); R(g, '#e8d5b0', 4, 10, 2, 1); spr.path = c; }
-  { const [c, g] = mk(T, T); R(g, '#a9743d', 0, 0, T, T); for (let y = 0; y < T; y += 4) R(g, '#7f5128', 0, y, T, 1); for (let y = 0; y < T; y += 4) { R(g, '#d8b27a', 1, y + 1); R(g, '#d8b27a', 14, y + 1); } R(g, '#bd8a50', 4, 2, 6, 1); R(g, '#bd8a50', 8, 10, 6, 1); spr.dock = c; }
-  [['soil', '#7b4d2c', '#5e3920', '#935f38'], ['soilWet', '#5a3822', '#43291a', '#6d452b']].forEach(a => { const [c, g] = mk(T, T); R(g, a[1], 0, 0, T, T); for (let y = 3; y < T; y += 4) { R(g, a[2], 0, y, T, 1); R(g, a[3], 1, y - 1, 5, 1); R(g, a[3], 9, y - 1, 4, 1); } spr[a[0]] = c; });
-  { const [c, g] = mk(T, T); R(g, '#5fb046', 0, 0, T, T); R(g, '#6dc04f', 1, 1, 14, 14); [[1, 1], [13, 1], [1, 13], [13, 13]].forEach(p => R(g, '#a98050', p[0], p[1], 2, 2)); for (let i = 0; i < 8; i++) R(g, '#4f9d3a', (r() * 13 + 1) | 0, (r() * 13 + 1) | 0); spr.plotEmpty = c; }
-  spr.plant = [0, 1, 2].map(s => {
-    const [c, g] = mk(T, T);
-    if (s === 0) { R(g, '#4caf50', 7, 9, 2, 4); R(g, '#7ee07a', 5, 8, 2, 1); R(g, '#7ee07a', 9, 7, 2, 1); }
-    else { R(g, '#3d9a3f', 7, s === 1 ? 5 : 2, 2, s === 1 ? 8 : 11); R(g, '#63c25a', 4, 6, 3, 1); R(g, '#63c25a', 9, 8, 3, 1); R(g, '#63c25a', 4, 10, 3, 1); R(g, '#63c25a', 9, 11, 3, 1); if (s === 2) { R(g, '#4aa845', 5, 5, 6, 4); R(g, '#ffd23f', 6, 3, 4, 5); R(g, '#ffea7d', 6, 3, 1, 4); R(g, '#e7b21f', 9, 4, 1, 4); } }
-    return c;
-  });
-  spr.tree = [mkTree(1), mkTree(2), mkTree(3)]; spr.palm = [mkPalm(1), mkPalm(2)];
-  spr.fenceH = mkFence(false); spr.fenceV = mkFence(true);
-  spr.house = mkHouse(); spr.warung = mkWarung();
-  { const [c, g] = mk(24, 20); R(g, '#8a5a2b', 2, 13, 20, 1); R(g, '#a8743c', 2, 14, 20, 2); R(g, '#6b4425', 4, 16, 16, 2); R(g, '#5b3a1c', 11, 1, 1, 12); for (let i = 0; i < 10; i++) R(g, '#f7f2e4', 12, 2 + i, 1 + Math.floor(i * 0.9), 1); for (let i = 0; i < 6; i++) R(g, '#f7f2e4', 10 - Math.floor(i * 0.8), 6 + i, 1 + Math.floor(i * 0.8), 1); R(g, '#d9463b', 12, 8, 6, 1); spr.boat = c; }
-  spr.chars = {
-    player: mkChar({ skin: '#f0b98a', hair: '#2a1a12', shirt: '#1fb0a8', pants: '#3a4f86', shoe: '#4a2b18' }),
-    joko: mkChar({ skin: '#d99c6e', hair: '#dcdcdc', shirt: '#3c6fb5', pants: '#6b5a46', shoe: '#3a2a1a', hat: '#e2c15a', beard: true }),
-    sari: mkChar({ skin: '#e8b08a', hair: '#1c1412', shirt: '#f0708a', pants: '#7a4b2a', skirt: '#8b5a3c', shoe: '#3a2a1a', bun: true })
-  };
+function assemble() {
+  const a = (p, n) => Array.from({ length: n }, (_, i) => imgs[p + i]);
+  spr.grass = a('grass', 4); spr.sand = a('sand', 3); spr.water = a('water', 4); spr.plant = a('plant', 3); spr.tree = a('tree', 3); spr.palm = a('palm', 2);
+  ['path', 'dock', 'soil', 'soilWet', 'plotEmpty', 'fenceH', 'fenceV', 'boat'].forEach(k => { spr[k] = imgs[k]; });
+  spr.houses = {}; Object.keys(SM.houses).forEach(k => { spr.houses[k] = k === 'warung' ? imgs.warung : imgs['house_' + k]; });
+  spr.chars = {}; ['player', 'joko', 'sari'].forEach(n => { spr.chars[n] = [0, 1, 2, 3].map(d => [0, 1, 2].map(f => slice(imgs['chars_' + n], f * 18, d * 24, 18, 24))); });
 }
 
 /* ================= MAP ================= */
 const GRASS = 0, SAND = 2, WATER = 3, PATH = 4, DOCK = 5;
 const sandStart = y => 33 + Math.round(Math.sin(y * 0.45) * 1.3);
 const waterStart = y => sandStart(y) + 4;
-let ground, gvar, solid, statics = [], npcs = [], BOAT;
-const HOUSE = { x: 6, y: 3, w: 6, h: 5, door: [8, 7] }, WARUNG = { x: 19, y: 4, w: 6, h: 4, door: [21, 7] };
+let ground, gvar, solid, statics = [], npcs = [], BOAT, glows = [];
+const DOORS = { home: [8, 7], shop: [21, 7] };
+const BUILD = [
+  { k: 'kayu', x: 6, y: 3, home: true }, { k: 'warung', x: 19, y: 4, shop: true }, { k: 'biru', x: 27, y: 3 },
+  { k: 'panggung', x: 15, y: 15 }, { k: 'joglo', x: 23, y: 15 }, { k: 'hijau', x: 2, y: 22 },
+  { k: 'bata', x: 9, y: 23 }, { k: 'balai', x: 16, y: 24 }, { k: 'pantai', x: 26, y: 24 }
+];
 function buildMap() {
   const r = rng(42);
-  ground = []; gvar = []; solid = []; statics = [];
+  ground = []; gvar = []; solid = []; statics = []; glows = [];
   for (let y = 0; y < MH; y++) { ground.push([]); gvar.push([]); solid.push([]); for (let x = 0; x < MW; x++) { ground[y][x] = x >= waterStart(y) ? WATER : x >= sandStart(y) ? SAND : GRASS; gvar[y][x] = r() < .07 ? 2 : r() < .06 ? 3 : (r() * 2) | 0; solid[y][x] = false; } }
   for (let x = 8; x < sandStart(13); x++) ground[13][x] = PATH;
   for (let y = 8; y <= 16; y++) ground[y][8] = PATH;
-  for (let y = 8; y <= 13; y++) ground[y][21] = PATH;
+  for (let y = 8; y <= 13; y++) { ground[y][21] = PATH; ground[y][29] = PATH; }
+  for (let y = 14; y <= 23; y++) { ground[y][21] = PATH; ground[y][22] = PATH; }
   for (let y = 13; y <= 14; y++) for (let x = sandStart(13); x <= waterStart(13) + 6; x++) ground[y][x] = DOCK;
-  const addStatic = (img, x, y, sy, tx, ty) => { statics.push({ img, x, y, sy, tx, ty }); };
-  const tree = (tx, ty) => { solid[ty][tx] = true; addStatic(spr.tree[(tx * 7 + ty * 3) % 3], tx * T + 8 - 12, (ty + 1) * T - 28, (ty + 1) * T); };
-  const palm = (tx, ty) => { solid[ty][tx] = true; addStatic(spr.palm[(tx + ty) % 2], tx * T + 8 - 12, (ty + 1) * T - 37, (ty + 1) * T); };
-  // bangunan
-  [[HOUSE, spr.house], [WARUNG, spr.warung]].forEach(([b, img]) => { for (let y = b.y; y < b.y + b.h; y++) for (let x = b.x; x < b.x + b.w; x++) solid[y][x] = true; addStatic(img, b.x * T, b.y * T + (b === HOUSE ? 0 : 0), (b.y + b.h) * T - 1); });
-  // pagar kebun
+  const addStatic = (img, x, y, sy) => { statics.push({ img, x, y, sy }); };
+  const tree = (tx, ty) => { solid[ty][tx] = true; addStatic(spr.tree[(tx * 7 + ty * 3) % 3], tx * T + 8 - SM.tree.ax, (ty + 1) * T - SM.tree.ay, (ty + 1) * T); };
+  const palm = (tx, ty) => { solid[ty][tx] = true; addStatic(spr.palm[(tx + ty) % 2], tx * T + 8 - SM.palm.ax, (ty + 1) * T - SM.palm.ay, (ty + 1) * T); };
+  // bangunan (rumah, warung, balai desa)
+  BUILD.forEach(bd => {
+    const m = SM.houses[bd.k]; bd.tw = Math.ceil((m.w - 2) / T); bd.th = Math.ceil((m.h - 2) / T);
+    for (let y = bd.y; y < bd.y + bd.th; y++) for (let x = bd.x; x < bd.x + bd.tw; x++) solid[y][x] = true;
+    addStatic(spr.houses[bd.k], bd.x * T - 1, bd.y * T - 1, (bd.y + bd.th) * T - 1);
+    const d = [bd.x + m.doorTile, bd.y + bd.th - 1]; if (bd.home) DOORS.home = d; if (bd.shop) DOORS.shop = d;
+    m.glow.forEach(g => glows.push([bd.x * T + g[0], bd.y * T + g[1], g[2], g[3]]));
+  });
   const fence = (tx, ty, v) => { solid[ty][tx] = true; addStatic(v ? spr.fenceV : spr.fenceH, tx * T, ty * T, ty * T + 12); };
   for (let x = 6; x <= 12; x++) { if (x !== 8) fence(x, 16, false); fence(x, 20, false); }
   for (let y = 17; y <= 19; y++) { fence(6, y, true); fence(12, y, true); }
-  // pohon batas & sebar
   for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) {
     const edge = x <= 1 || y <= 1 || y >= MH - 2; if (!edge) continue;
     if (ground[y][x] === GRASS && r() < .9) tree(x, y); else if (ground[y][x] === SAND && r() < .45) palm(x, y);
   }
   [6, 9, 17, 20, 24, 27].forEach(y => { const x = sandStart(y) + 1; if (!solid[y][x] && ground[y][x] === SAND) palm(x, y); });
   const nearPath = (x, y) => { for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const a = ground[y + j] && ground[y + j][x + i]; if (a === PATH || a === DOCK) return true; } return false; };
+  const nearBuild = (x, y) => BUILD.some(b => x >= b.x - 2 && x <= b.x + b.tw + 1 && y >= b.y - 2 && y <= b.y + b.th + 1);
   let placed = 0, guard = 0;
-  while (placed < 26 && guard++ < 800) {
+  while (placed < 24 && guard++ < 1200) {
     const x = 3 + ((r() * (sandStart(10) - 6)) | 0), y = 3 + ((r() * (MH - 7)) | 0);
-    if (ground[y][x] !== GRASS || solid[y][x] || nearPath(x, y)) continue;
-    if (x >= HOUSE.x - 2 && x <= HOUSE.x + HOUSE.w + 1 && y >= HOUSE.y - 2 && y <= HOUSE.y + HOUSE.h + 1) continue;
-    if (x >= WARUNG.x - 2 && x <= WARUNG.x + WARUNG.w + 1 && y >= WARUNG.y - 2 && y <= WARUNG.y + WARUNG.h + 1) continue;
+    if (ground[y][x] !== GRASS || solid[y][x] || nearPath(x, y) || nearBuild(x, y)) continue;
     if (x >= 4 && x <= 14 && y >= 14 && y <= 22) continue;
     tree(x, y); placed++;
   }
@@ -206,7 +105,7 @@ function blocked(x, y) {
 const ITEMS = { benih: ['Benih Jagung', 0], jagung: ['Jagung', 18], teri: ['Ikan Teri', 6], tongkol: ['Ikan Tongkol', 14], kakap: ['Ikan Kakap', 25], kerapu: ['Ikan Kerapu', 60], sepatu: ['Sepatu Butut', 1] };
 const FISH = [['teri', 50, 0.34], ['tongkol', 25, 0.26], ['kakap', 15, 0.2], ['kerapu', 7, 0.13], ['sepatu', 3, 0.4]];
 let mode = 'title', G = null, P = { x: 0, y: 0, dir: 0, fr: 0, ft: 0, moving: false };
-let anim = 0, muted = false, menu = null, dlg = null, fishing = null, fade = null, pendingEnd = false, toasts = [], btns = [];
+let anim = 0, muted = false, menu = null, dlg = null, fishing = null, fade = null, pendingEnd = false, toasts = [], btns = [], cs = null;
 const inp = { A: false, B: false }, keys = {}, joy = { id: null, cx: 0, cy: 0, x: 0, y: 0 };
 let logoImg = new Image(); logoImg.src = 'assets/logo.png';
 
@@ -317,8 +216,8 @@ function plotAt(tx, ty) { return G.plots[tx + ',' + ty]; }
 function getAction() {
   const tx = Math.floor(P.x / T) + DX[P.dir], ty = Math.floor((P.y - 4) / T) + DY[P.dir];
   for (const n of npcs) { const dx = n.x - P.x, dy = n.y - P.y; if (Math.hypot(dx, dy) < 22 && dx * DX[P.dir] + dy * DY[P.dir] >= 0) return { label: 'Bicara', run: () => talk(n) }; }
-  if (tx === HOUSE.door[0] && ty === HOUSE.door[1]) return { label: 'Tidur', run: askSleep };
-  if (tx === WARUNG.door[0] && ty === WARUNG.door[1]) return { label: 'Belanja', run: openShop };
+  if (tx === DOORS.home[0] && ty === DOORS.home[1]) return { label: 'Tidur', run: askSleep };
+  if (tx === DOORS.shop[0] && ty === DOORS.shop[1]) return { label: 'Belanja', run: openShop };
   const p = plotAt(tx, ty);
   if (p) {
     if (p.s === 0) return { label: 'Cangkul', run: () => { if (useEnergy(3)) { p.s = 1; sfx('dig'); } } };
@@ -342,13 +241,66 @@ function menuActivate(i) {
   if (menu === m && mode === 'menu') closeMenu(); else if (mode !== 'menu') menu = null;
 }
 function pauseMenu() {
-  openMenu('Jeda', () => [{ label: 'Lanjutkan' }, { label: 'Simpan permainan', fn: () => { save(true); } }, { label: 'Suara: ' + (muted ? 'MATI' : 'HIDUP'), fn: () => { muted = !muted; return true; } }, { label: 'Keluar ke menu utama', fn: () => { save(true); mode = 'title'; } }]);
+  openMenu('Jeda', () => [{ label: 'Lanjutkan' }, { label: 'Simpan permainan', fn: () => { save(true); } }, { label: 'Suara: ' + (muted ? 'MATI' : 'HIDUP'), fn: () => { muted = !muted; return true; } }, { label: 'Putar ulang cutscene', fn: () => { csStart(true); } }, { label: 'Keluar ke menu utama', fn: () => { save(true); mode = 'title'; } }]);
 }
-function startNew() {
-  newGame(); mode = 'play'; menu = null;
-  say('Narator', ['Kamu tiba di Kampung Sagara, desa pesisir yang tenang dengan suara ombak dan aroma kelapa.', 'Rumah kecil di dekat kebun kini jadi milikmu. Temui Pak Joko di dermaga untuk memulai harimu.']);
-}
+function startNew() { newGame(); menu = null; csStart(); }
 function startContinue() { if (loadGame()) { mode = 'play'; toast('Selamat datang kembali!'); } else startNew(); }
+
+/* ================= CUTSCENE ================= */
+const CUT = [
+  { img: 'scene1', n: 24, fps: 6, pan: [0, 1], lines: ['Fajar menyingsing di atas laut Sagara.', 'Perahu kecil ini membawamu menjauh dari hiruk-pikuk kota.'] },
+  { img: 'scene2', n: 12, fps: 4, pan: [1, 0], lines: ['Di kejauhan, atap-atap kampung mulai terlihat.', 'Tempat baru. Awal yang baru.'] },
+  { img: 'scene3', n: 8, fps: 3, pan: [0.4, 0.4], lines: ['Pak Joko: Hoi! Kamu yang baru datang dari kota itu, ya?', 'Pak Joko: Selamat datang di Kampung Sagara! Rumah kayu dekat kebun itu sudah menunggumu.'] },
+  { img: 'scene4', n: 1, fps: 1, pan: [0, 1], lines: ['Sebuah rumah kayu di dekat kebun. Mulai hari ini, itu rumahmu.', 'Hari baru di Kampung Sagara pun dimulai.'] }
+];
+function parseLine(s) { const m = s.match(/^([A-Za-z ]{2,14}): (.*)$/); return m ? { name: m[1], text: m[2] } : { name: '', text: s }; }
+function csStart() { cs = { i: 0, l: 0, shown: 0, wait: 0, t: 0, fade: 1, out: false, end: false }; mode = 'cutscene'; }
+function csFinish() { cs = null; mode = 'play'; toast('Temui Pak Joko di dermaga'); sfx('ok'); save(false); }
+function csLineDone() { const sc = CUT[cs.i]; cs.l++; cs.shown = 0; cs.wait = 0; if (cs.l >= sc.lines.length) cs.out = true; }
+function csUpdate(dt, a) {
+  cs.t += dt;
+  if (cs.end) { cs.fade = Math.max(0, cs.fade - dt * 1.4); if (a && cs.t > 1.2) csFinish(); return; }
+  if (cs.out) { cs.fade = Math.min(1, cs.fade + dt / 0.6); if (cs.fade >= 1) { cs.out = false; cs.i++; cs.l = 0; cs.t = 0; cs.shown = 0; cs.wait = 0; if (cs.i >= CUT.length) { cs.end = true; cs.t = 0; } } return; }
+  cs.fade = Math.max(0, cs.fade - dt / 0.6);
+  const ln = parseLine(CUT[cs.i].lines[cs.l]).text;
+  if (cs.shown < ln.length) cs.shown = Math.min(ln.length, cs.shown + dt * 30); else cs.wait += dt;
+  if (a) { if (cs.shown < ln.length) cs.shown = ln.length; else csLineDone(); }
+  else if (cs.wait > 2.8) csLineDone();
+}
+function drawCutscene() {
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false; ctx.fillStyle = '#08080e'; ctx.fillRect(0, 0, W, H);
+  const f = fs(), pad = 4 * S;
+  if (cs.end) {
+    const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#17497a'); g.addColorStop(1, '#2a8fc4'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    const r = rng(5); for (let i = 0; i < 34; i++) { const x = r() * W, y = r() * H * 0.6, tw = (Math.sin(cs.t * 2 + i) + 1) / 2; ctx.fillStyle = 'rgba(255,255,255,' + (0.25 + 0.6 * tw).toFixed(2) + ')'; ctx.fillRect(Math.round(x), Math.round(y), S, S); }
+    if (logoImg.complete && logoImg.naturalWidth) {
+      const e = 1 - Math.pow(1 - clamp(cs.t / 1.2, 0, 1), 3), sc = Math.min(W * 0.7 / logoImg.naturalWidth, H * 0.66 / logoImg.naturalHeight) * (0.9 + 0.1 * e), lw = logoImg.naturalWidth * sc, lh = logoImg.naturalHeight * sc;
+      ctx.globalAlpha = e; ctx.imageSmoothingEnabled = true; ctx.drawImage(logoImg, (W - lw) / 2, (H - lh) / 2 - H * 0.04, lw, lh); ctx.imageSmoothingEnabled = false; ctx.globalAlpha = 1;
+    }
+    if (cs.t > 1.2 && Math.floor(cs.t * 1.6) % 2 === 0) txt('Ketuk untuk memulai', W / 2, H * 0.88, f, '#fff', 'center');
+    addBtn(0, 0, W, H, () => { inp.A = true; });
+    ctx.fillStyle = 'rgba(8,8,14,' + cs.fade.toFixed(3) + ')'; ctx.fillRect(0, 0, W, H); return;
+  }
+  const sc = CUT[cs.i], im = imgs[sc.img], fw = 192, fh = 108, barH = Math.round(H * 0.1), ay = barH, ah = H - barH * 2;
+  const prog = clamp(cs.t / (sc.lines.length * 5.5), 0, 1), scale = Math.max(W / fw, ah / fh) * (1 + 0.07 * prog), dw = fw * scale, dh = fh * scale;
+  const fr = Math.floor(cs.t * sc.fps) % sc.n, py = sc.pan[0] + (sc.pan[1] - sc.pan[0]) * prog, dy = dh > ah ? -(dh - ah) * py : (ah - dh) / 2;
+  ctx.save(); ctx.beginPath(); ctx.rect(0, ay, W, ah); ctx.clip();
+  ctx.drawImage(im, fr * fw, 0, fw, fh, (W - dw) / 2, ay + dy, dw, dh);
+  const vg = ctx.createRadialGradient(W / 2, H / 2, H * 0.35, W / 2, H / 2, W * 0.62); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.4)'); ctx.fillStyle = vg; ctx.fillRect(0, ay, W, ah);
+  ctx.restore();
+  // teks bergaya dialog
+  const ln = parseLine(sc.lines[Math.min(cs.l, sc.lines.length - 1)]), w = Math.min(W - 8 * S, 330 * S), lh = Math.round(f * 1.4);
+  ctx.font = 'bold ' + f + 'px "Courier New",monospace';
+  const full = wrap(ln.text, w - pad * 2), part = wrap(ln.text.slice(0, Math.floor(cs.shown)), w - pad * 2), h = lh * (full.length + (ln.name ? 1 : 0)) + pad * 1.6, x = (W - w) / 2, y = H - barH - h - 3 * S;
+  if (!cs.out) {
+    panel(x, y, w, h, 'rgba(14,24,40,.9)'); if (ln.name) txt(ln.name, x + pad, y + pad * .6, f, '#ffe27a');
+    part.forEach((l, i) => txt(l, x + pad, y + pad * .6 + lh * (i + (ln.name ? 1 : 0)), f, '#fff'));
+    if (cs.shown >= ln.text.length && Math.floor(anim * 2) % 2 === 0) txt('v', x + w - pad * 2, y + h - lh - pad * .2, f, '#ffe27a');
+  }
+  addBtn(0, 0, W, H, () => { inp.A = true; });
+  const bw = 40 * S, bh = 11 * S; button('Lewati >>', W - bw - 4 * S, 2 * S, bw, bh, csFinish, false);
+  ctx.fillStyle = 'rgba(8,8,14,' + cs.fade.toFixed(3) + ')'; ctx.fillRect(0, 0, W, H);
+}
 
 /* ================= UPDATE ================= */
 function update(dt) {
@@ -362,6 +314,7 @@ function update(dt) {
     if (d.shown < len) d.shown = Math.min(len, d.shown + dt * 45);
     if (a) { if (d.shown < len) d.shown = len; else { sfx('blip'); d.i++; d.shown = 0; if (d.i >= d.lines.length) { dlg = null; mode = 'play'; if (d.cb) d.cb(); } } }
   }
+  else if (mode === 'cutscene') csUpdate(dt, a);
   else if (mode === 'fish') updateFish(dt);
   else if (mode === 'fade') {
     fade.t += dt;
@@ -414,9 +367,9 @@ function drawTitle() {
   ['#7cc9f5', '#8fd3f8', '#a4dcfa', '#bbe5fb', '#d1eefc'].forEach((c, i) => R(ctx, c, 0, Math.round(hl * i / 5), VW, Math.ceil(hl / 5) + 1));
   disc(ctx, Math.round(VW * 0.82), Math.round(VH * 0.2), 10, '#ffe27a'); disc(ctx, Math.round(VW * 0.82), Math.round(VH * 0.2), 8, '#ffd23f');
   for (let i = 0; i < 4; i++) { const cx = ((i * 140 + anim * 6) % (VW + 80)) - 40, cy = 14 + i * 17 % 50; R(ctx, '#ffffff', Math.round(cx), cy, 34, 6); R(ctx, '#ffffff', Math.round(cx) + 6, cy - 4, 20, 4); R(ctx, '#dbeeff', Math.round(cx), cy + 5, 34, 1); }
-  for (let y = hl; y < VH; y += T) for (let x = 0; x < VW; x += T) ctx.drawImage(spr.water[(Math.floor(anim * 1.6) + (x >> 4) + (y >> 4)) & 1], x, y);
+  for (let y = hl; y < VH; y += T) for (let x = 0; x < VW; x += T) ctx.drawImage(spr.water[(Math.floor(anim * 2) + (x >> 4) + (y >> 4)) & 3], x, y);
   for (let x = 0; x < VW; x += T) { ctx.drawImage(spr.sand[(x >> 4) % 2], x, VH - T * 2); ctx.drawImage(spr.sand[(x >> 4) % 3], x, VH - T); }
-  ctx.drawImage(spr.palm[0], 4, VH - T * 2 - 34); ctx.drawImage(spr.palm[1], VW - 30, VH - T * 2 - 34);
+  ctx.drawImage(spr.palm[0], 4, VH - T * 2 - SM.palm.ay + 6); ctx.drawImage(spr.palm[1], VW - SM.palm.w + 2, VH - T * 2 - SM.palm.ay + 6);
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   if (logoImg.complete && logoImg.naturalWidth) {
     const sc = Math.min(W * 0.7 / logoImg.naturalWidth, H * 0.6 / logoImg.naturalHeight), lw = logoImg.naturalWidth * sc, lh = logoImg.naturalHeight * sc;
@@ -427,7 +380,7 @@ function drawTitle() {
     button('Lanjutkan', x0, by, bw, bh, startContinue, true);
     button('Mulai Baru', x0 + bw + gap, by, bw, bh, () => openMenu('Timpa data lama?', () => [{ label: 'Ya, mulai baru', fn: startNew }, { label: 'Batal' }]), false);
   } else button('Mulai Bermain', x0, by, bw, bh, startNew, true);
-  txt('Phase 1  -  v0.1.0', W / 2, H - fs() * 1.6, Math.round(fs() * .8), '#143049', 'center', false);
+  txt('Phase 1  -  v0.2.0', W / 2, H - fs() * 1.6, Math.round(fs() * .8), '#143049', 'center', false);
 }
 
 function worldTint() {
@@ -442,20 +395,20 @@ function drawWorld() {
   ctx.fillStyle = '#17497a'; ctx.fillRect(0, 0, W, H);
   ctx.setTransform(S, 0, 0, S, -camX * S, -camY * S); ctx.imageSmoothingEnabled = false;
   const x0 = Math.max(0, Math.floor(camX / T)), x1 = Math.min(MW - 1, Math.floor((camX + VW) / T)), y0 = Math.max(0, Math.floor(camY / T)), y1 = Math.min(MH - 1, Math.floor((camY + VH) / T));
-  const fr = Math.floor(anim * 1.6);
+  const fr = Math.floor(anim * 2);
   for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
     const g = ground[y][x]; let img;
-    if (g === GRASS) img = spr.grass[gvar[y][x]]; else if (g === SAND) img = spr.sand[gvar[y][x] % 3]; else if (g === WATER) img = spr.water[(fr + x + y) & 1]; else if (g === PATH) img = spr.path; else img = spr.dock;
+    if (g === GRASS) img = spr.grass[gvar[y][x]]; else if (g === SAND) img = spr.sand[gvar[y][x] % 3]; else if (g === WATER) img = spr.water[(fr + x + y) & 3]; else if (g === PATH) img = spr.path; else img = spr.dock;
     const p = plotAt(x, y); if (p) img = p.s === 0 ? spr.plotEmpty : p.w ? spr.soilWet : spr.soil;
     ctx.drawImage(img, x * T, y * T);
     if (g === WATER && ground[y][x - 1] === SAND) { R(ctx, '#e8f6ff', x * T, y * T, 1 + ((fr + y) & 1), T); }
   }
-  ctx.drawImage(spr.boat, BOAT.x * T, BOAT.y * T + Math.round(Math.sin(anim * 1.5)));
+  ctx.drawImage(spr.boat, BOAT.x * T - SM.boat.ox, BOAT.y * T - SM.boat.oy + Math.round(Math.sin(anim * 1.5)));
   const list = [];
   for (const s of statics) { if (s.sy < camY - 4 || s.y > camY + VH + 4 || s.x > camX + VW + 4 || s.x + s.img.width < camX - 4) continue; list.push(s); }
   for (const k in G.plots) { const p = G.plots[k]; if (p.s < 2) continue; const [tx, ty] = k.split(',').map(Number); list.push({ sy: ty * T + 12, img: spr.plant[p.s === 3 ? 2 : p.d >= 1 ? 1 : 0], x: tx * T, y: ty * T }); }
-  npcs.forEach(n => list.push({ sy: n.y, img: n.spr[n.dir][0], x: n.x - 8, y: n.y - 17 }));
-  list.push({ sy: P.y, img: spr.chars.player[P.dir][P.fr], x: Math.round(P.x) - 8, y: Math.round(P.y) - 17 });
+  npcs.forEach(n => list.push({ sy: n.y, img: n.spr[n.dir][0], x: n.x - 9, y: n.y - 23 }));
+  list.push({ sy: P.y, img: spr.chars.player[P.dir][P.fr], x: Math.round(P.x) - 9, y: Math.round(P.y) - 23 });
   list.sort((a, b) => a.sy - b.sy);
   list.forEach(o => ctx.drawImage(o.img, o.x, o.y));
   if (fishing) {
@@ -468,7 +421,7 @@ function drawWorld() {
   worldTint();
   if (G.min / 60 >= 17.5) {
     ctx.setTransform(S, 0, 0, S, -camX * S, -camY * S); const a = clamp((G.min / 60 - 17.5) / 1.5, 0, 0.95); ctx.globalAlpha = a; ctx.fillStyle = '#ffe08a';
-    [[14, 48], [68, 48]].forEach(w => ctx.fillRect(HOUSE.x * T + w[0] + 2, HOUSE.y * T + w[1], 12, 10)); ctx.fillRect(WARUNG.x * T + 32, WARUNG.y * T + 46, 16, 18);
+    glows.forEach(g => ctx.fillRect(g[0], g[1], g[2], g[3]));
     ctx.globalAlpha = 1; ctx.setTransform(1, 0, 0, 1, 0, 0);
   }
   return [camX, camY];
@@ -539,6 +492,7 @@ function drawFishUI(cam) {
 }
 function draw() {
   btns = []; ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.imageSmoothingEnabled = false; ctx.globalAlpha = 1;
+  if (mode === 'cutscene') { drawCutscene(); return; }
   const bgTitle = mode === 'title' || (mode === 'menu' && menu && menu.bg === 'title');
   if (bgTitle) { drawTitle(); if (mode === 'menu') drawMenu(); return; }
   const cam = drawWorld();
@@ -593,7 +547,7 @@ function frame(ts) {
   const dt = Math.min(0.05, (ts - last) / 1000 || 0); last = ts;
   update(dt); draw(); requestAnimationFrame(frame);
 }
-buildSprites(); buildMap(); resize();
-if (typeof window !== 'undefined') window.__KS = { get G() { return G; }, get mode() { return mode; }, P, startNew, update, draw, getAction, inp, keys, fishing: () => fishing, nextDay, QUESTS };
-requestAnimationFrame(frame);
+resize();
+window.__KS = { get G() { return G; }, get mode() { return mode; }, get cs() { return cs; }, P, startNew, update, draw, getAction, inp, keys, fishing: () => fishing, nextDay, QUESTS, csFinish, ready: () => !!spr.grass, map: () => ({ ground, solid, BUILD, DOORS, MW, MH, npcs, statics }) };
+loadAssets(() => { assemble(); buildMap(); requestAnimationFrame(frame); });
 })();
