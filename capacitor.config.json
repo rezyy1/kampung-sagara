@@ -1,0 +1,9 @@
+{
+  "appId": "com.kampungsagara.game",
+  "appName": "Kampung Sagara",
+  "webDir": "www",
+  "backgroundColor": "#17497a",
+  "android": {
+    "allowMixedContent": false
+  }
+}
